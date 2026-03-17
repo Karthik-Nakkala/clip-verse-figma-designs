@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip-Verse — Watch</title>
+  <style>
+    /* Reset & Base Netflix styling */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #141414; color: #fff; min-height: 100vh; }
+    body { min-height: 100vh; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+    /* ── Navbar ── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 68px; z-index: 1000;
+      display: flex; align-items: center; padding: 0 4%;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
+      transition: background 0.4s;
+    }
+    .navbar.scrolled { background: #141414; }
+    .nav-logo { font-size: 24px; font-weight: 800; color: #E50914; margin-right: 48px; letter-spacing: -1px; }
+    .nav-links { display: flex; gap: 20px; flex: 1; list-style: none; }
+    .nav-links a { font-size: 14px; font-weight: 500; color: #e5e5e5; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+    .nav-right { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+    .avatar { width: 32px; height: 32px; background: #E50914; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+    /* ── Main Layout ── */
+    .watch-container { padding-top: 68px; padding-left: 4%; padding-right: 4%; max-width: 1600px; margin: 0 auto; display: flex; gap: 40px; padding-bottom: 80px; }
+    .player-col { flex: 1; min-width: 0; }
+    .side-col { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 32px; }
+
+    @media (max-width: 1100px) {
+      .watch-container { flex-direction: column; }
+      .side-col { width: 100%; }
+    }
+
+    /* ── Cinematic Player ── */
+    .player-wrapper {
+      width: 100%; aspect-ratio: 16/9; background: #000; position: relative; border-radius: 8px; overflow: hidden;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.6); margin-bottom: 24px;
+    }
+    .player-video { width: 100%; height: 100%; object-fit: cover; }
+    
+    .player-controls-overlay {
+      position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 35%);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; opacity: 1; transition: opacity 0.3s;
+    }
+    /* Innovative unified progress/controls bar */
+    .controls-unified {
+      display: flex; align-items: center; gap: 20px; width: 100%;
+    }
+    /* Red Progress Bar */
+    .progress-bar-wrap { flex: 1; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; cursor: pointer; position: relative; transition: height 0.2s; }
+    .progress-bar-wrap:hover { height: 8px; }
+    .progress-fill { height: 100%; width: 45%; background: #E50914; border-radius: 3px; position: relative; }
+    .progress-thumb { position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; background: #E50914; border-radius: 50%; box-shadow: 0 0 10px rgba(229,9,20,0.8); opacity: 0; transition: opacity 0.2s; }
+    .progress-bar-wrap:hover .progress-thumb { opacity: 1; }
+
+    .ctrl-btn { color: #fff; display: flex; align-items: center; justify-content: center; opacity: 0.9; transition: opacity 0.2s, transform 0.2s; }
+    .ctrl-btn:hover { opacity: 1; transform: scale(1.1); }
+    .time-display { font-size: 13px; font-weight: 500; letter-spacing: 0.5px; opacity: 0.9; font-variant-numeric: tabular-nums; }
+    
+    /* Play Center Button */
+    .center-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80px; height: 80px; background: rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); transition: 0.3s; }
+    .center-play:hover { background: rgba(229,9,20,0.9); border-color: #E50914; transform: translate(-50%, -50%) scale(1.1); }
+    .center-play svg { fill: #fff; width: 36px; height: 36px; margin-left: 6px; }
+
+    /* ── Video Metadata ── */
+    .vid-title { font-size: 32px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+    .vid-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; font-size: 15px; }
+    .c-match { color: #46d369; font-weight: 700; }
+    .c-year, .c-dur { color: #bcbcbc; }
+    .c-rating { border: 1px solid #808080; padding: 0 6px; border-radius: 3px; font-size: 12px; height: 20px; display: inline-flex; align-items: center; color: #e5e5e5; }
+    .c-hd { border: 1px solid #808080; padding: 0 4px; border-radius: 3px; font-size: 10px; font-weight: 700; color: #e5e5e5; }
+    
+    .action-row { display: flex; gap: 12px; margin-bottom: 32px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; border-radius: 4px; font-size: 16px; font-weight: 700; transition: 0.2s; }
+    .btn-white { background: #fff; color: #000; }
+    .btn-white:hover { background: rgba(255,255,255,0.8); }
+    .btn-circle { width: 42px; height: 42px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(42,42,42,0.6); backdrop-filter: blur(4px); }
+    .btn-circle:hover { border-color: #fff; background: rgba(255,255,255,0.1); }
+
+    .vid-desc { font-size: 16px; line-height: 1.6; color: #fff; margin-bottom: 24px; max-width: 800px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    
+    /* ── Side Panels & Episodes ── */
+    .side-section-title { font-size: 18px; font-weight: 700; color: #808080; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .cast-text { color: #fff; font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+    .cast-label { color: #777; }
+
+    .ep-list { display: flex; flex-direction: column; gap: 12px; }
+    .ep-item { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 8px; background: #181818; border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
+    .ep-item:hover, .ep-item.active { background: #222; border-color: rgba(255,255,255,0.1); }
+    .ep-item.active { border-left: 4px solid #E50914; }
+    .ep-num { font-size: 20px; font-weight: 700; color: #555; width: 24px; text-align: center; }
+    .ep-thumb { width: 140px; aspect-ratio: 16/9; background: #333; border-radius: 4px; overflow: hidden; position: relative; flex-shrink: 0; }
+    .ep-thumb img { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+    .ep-play-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+    .ep-item:hover .ep-play-icon { opacity: 1; }
+    .ep-play-icon svg { width: 32px; height: 32px; border: 1px solid white; border-radius: 50%; padding: 6px; background: rgba(0,0,0,0.5); fill: white; }
+    .ep-info { flex: 1; }
+    .ep-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .ep-dur { font-size: 14px; font-weight: 400; color: #808080; }
+    .ep-desc { font-size: 13px; color: #808080; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* ── More Like This (Netflix Grid) ── */
+    .more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .mlt-card { background: #2f2f2f; border-radius: 4px; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
+    .mlt-card:hover { transform: scale(1.05); }
+    .mlt-img { width: 100%; aspect-ratio: 16/9; background: #444; }
+    .mlt-img img { width: 100%; height: 100%; object-fit: cover; }
+    .mlt-details { padding: 16px; }
+    .mlt-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .mlt-add { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center; }
+    .mlt-add:hover { background: white; color: black; }
+    .mlt-desc { font-size: 13px; color: #d2d2d2; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+  </style>
+</head>
+<body>
+
+  <!-- Netflix Navbar -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="nav-logo">CLIP-VERSE</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="channel.html">Creator Channels</a></li>
+      <li><a href="#">Movies</a></li>
+      <li><a href="#" class="active">My List</a></li>
+    </ul>
+    <div class="nav-right">
+      <button><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
+      <button><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+      <div class="avatar">K</div>
+    </div>
+  </nav>
+
+  <main class="watch-container">
+    
+    <!-- Player & Meta -->
+    <div class="player-col">
+      <div class="player-wrapper">
+        <img class="player-video" src="https://picsum.photos/seed/watch1/1280/720" alt="Video frame"/>
+        
+        <button class="center-play"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+        
+        <div class="player-controls-overlay">
+          <div class="controls-unified">
+            <!-- Play Pause -->
+            <button class="ctrl-btn" style="width:28px;height:28px">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </button>
+            
+            <div class="progress-bar-wrap">
+              <div class="progress-fill"><div class="progress-thumb"></div></div>
+            </div>
+            
+            <span class="time-display">24:17 / 58:02</span>
+            
+            <button class="ctrl-btn"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+            <button class="ctrl-btn"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <h1 class="vid-title">Dark Souls: The Cinematic Saga</h1>
+      <div class="vid-meta">
+        <span class="c-match">98% Match</span>
+        <span class="c-year">2026</span>
+        <span class="c-rating">U/A 16+</span>
+        <span class="c-hd">HD</span>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-white"><svg width="24" height="24" viewBox="0 0 24 24" fill="black"><polygon points="5 3 19 12 5 21 5 3"/></svg> Resume</button>
+        <button class="btn-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+        <button class="btn-circle"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg></button>
+      </div>
+
+      <p class="vid-desc">After 200+ attempts, one warrior finally challenged the Nameless King in a legendary no-death run. An epic tale of perseverance, rage, and ultimate triumph that shook the gaming world. Watch the full unedited cinematic journey.</p>
+    </div>
+
+    <!-- Side Panel -->
+    <aside class="side-col">
+      <div>
+        <h3 class="side-section-title">About This Video</h3>
+        <p class="cast-text"><span class="cast-label">Creator:</span> DarkSoulsGod</p>
+        <p class="cast-text"><span class="cast-label">Cast:</span> The Nameless King, King of the Storms</p>
+        <p class="cast-text"><span class="cast-label">Genres:</span> Action Gaming, Boss Fights, Cinematic Let's Plays</p>
+        <p class="cast-text"><span class="cast-label">This video is:</span> Gritty, Epic, Suspenseful</p>
+      </div>
+
+      <div>
+        <h3 class="side-section-title">Episodes</h3>
+        <div class="ep-list">
+          <div class="ep-item">
+            <div class="ep-num">1</div>
+            <div class="ep-thumb"><img src="https://picsum.photos/seed/ep1/320/180"/><div class="ep-play-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+            <div class="ep-info">
+              <div class="ep-title">The First Flame <span class="ep-dur">24m</span></div>
+              <div class="ep-desc">Starting the journey to the kiln of the first flame. Exploring the High Wall of Lothric.</div>
+            </div>
+          </div>
+          <div class="ep-item active">
+            <div class="ep-num">2</div>
+            <div class="ep-thumb">
+              <img src="https://picsum.photos/seed/ep2/320/180"/>
+              <!-- Netflix red progress strip inside active episode -->
+              <div style="position:absolute;bottom:0;left:0;right:0;height:4px;background:rgba(255,255,255,0.3)"><div style="height:100%;width:45%;background:#E50914"></div></div>
+              <div class="ep-play-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+            </div>
+            <div class="ep-info">
+              <div class="ep-title">The Nameless King <span class="ep-dur">58m</span></div>
+              <div class="ep-desc">After 200+ attempts, the final battle commences.</div>
+            </div>
+          </div>
+          <div class="ep-item">
+            <div class="ep-num">3</div>
+            <div class="ep-thumb"><img src="https://picsum.photos/seed/ep3/320/180"/><div class="ep-play-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div></div>
+            <div class="ep-info">
+              <div class="ep-title">Cathedral of the Deep <span class="ep-dur">56m</span></div>
+              <div class="ep-desc">Facing the Deacons of the Deep and making a tragic mistake with Patches.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+  
+  <!-- More Like This Row (Below everything) -->
+  <div style="max-width: 1600px; margin: 0 auto; padding: 0 4% 80px;">
+    <h3 class="side-section-title" style="margin-bottom: 24px;">More Like This</h3>
+    <div class="more-grid">
+      <div class="mlt-card">
+        <div class="mlt-img"><img src="https://picsum.photos/seed/m1/400/225"/></div>
+        <div class="mlt-details">
+          <div class="mlt-meta"><div style="display:flex;gap:8px;align-items:center"><span class="c-match" style="font-size:13px">92% Match</span><span class="c-rating" style="font-size:10px;height:16px">16+</span></div><button class="mlt-add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+          <div class="mlt-desc">Bloodborne lore deep dive detailing the origins of the healing church and the old blood.</div>
+        </div>
+      </div>
+      <div class="mlt-card">
+        <div class="mlt-img"><img src="https://picsum.photos/seed/m2/400/225"/></div>
+        <div class="mlt-details">
+          <div class="mlt-meta"><div style="display:flex;gap:8px;align-items:center"><span class="c-match" style="font-size:13px">89% Match</span></div><button class="mlt-add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+          <div class="mlt-desc">Sekiro: Shadows Die Twice speedrun world record breakdown. Every skip explained.</div>
+        </div>
+      </div>
+      <div class="mlt-card">
+        <div class="mlt-img"><img src="https://picsum.photos/seed/m3/400/225"/></div>
+        <div class="mlt-details">
+          <div class="mlt-meta"><div style="display:flex;gap:8px;align-items:center"><span class="c-match" style="font-size:13px">95% Match</span><span class="c-rating" style="font-size:10px;height:16px">16+</span></div><button class="mlt-add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button></div>
+          <div class="mlt-desc">Elden Ring Shadow of the Erdtree DLC pure speculation and datamined secrets.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+    });
+  </script>
+</body>
+</html>

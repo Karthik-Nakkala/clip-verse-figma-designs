@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip-Verse — Home</title>
+  <meta name="description" content="Clip-Verse — Stream movies, originals, and shows in stunning quality." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    /* ── Extra innovation: Glowing logo on hover ── */
+    .navbar-logo-text:hover { text-shadow: 0 0 28px rgba(229,9,20,0.6); }
+
+    /* ── Row scroll arrows ── */
+    .row-wrap { position: relative; margin: 0 -4%; padding: 0 4%; overflow: hidden; }
+    .row-strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 24px 0 40px; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
+    .row-strip::-webkit-scrollbar { display: none; }
+    
+    .row-arrow {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 4%; height: calc(100% - 64px); min-width: 40px;
+      background: rgba(20,20,20,0.5); backdrop-filter: blur(2px);
+      border: none; cursor: pointer; color: white;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 5; opacity: 0;
+      transition: opacity var(--duration-base), background 0.2s;
+    }
+    .row-arrow:hover { background: rgba(20,20,20,0.8); }
+    @media (hover: hover) and (pointer: fine) { .row-wrap:hover .row-arrow { opacity: 1; } }
+    .row-arrow-left  { left: 0;  border-radius: 0 4px 4px 0; }
+    .row-arrow-right { right: 0; border-radius: 4px 0 0 4px; }
+    .row-arrow svg { width: 32px; height: 32px; transition: transform 0.2s; }
+    .row-arrow-left:hover svg { transform: scale(1.2) translateX(-2px); }
+    .row-arrow-right:hover svg { transform: scale(1.2) translateX(2px); }
+
+    /* ── Netflix Card System Responsive ── */
+    .nf-card { flex-shrink: 0; width: calc(16.666vw - 20px); min-width: 140px; max-width: 320px; position: relative; scroll-snap-align: start; }
+    @media (max-width: 1400px) { .nf-card { width: calc(20vw - 20px); } }
+    @media (max-width: 1100px) { .nf-card { width: calc(25vw - 20px); } }
+    @media (max-width: 800px) { .nf-card { width: calc(33.333vw - 20px); } }
+    @media (max-width: 500px) { .nf-card { width: calc(50vw - 20px); } }
+
+    /* ── Maturity badge in hero ── */
+    .hero-maturity { position: absolute; right: 0; bottom: 15%; display: flex; align-items: center; gap: 12px; z-index: 10; }
+    .hero-volume-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.4); display: flex; align-items: center; justify-content: center; color: white; background: rgba(0,0,0,0.2); backdrop-filter: blur(2px); cursor: pointer; transition: 0.2s; }
+    .hero-volume-btn:hover { border-color: white; background: rgba(255,255,255,0.1); }
+    .hero-maturity-badge { background: rgba(51,51,51,0.8); border-left: 3px solid #E50914; padding: 8px 40px 8px 16px; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    @media (max-width: 768px) { .hero-maturity { display: none; } }
+
+    /* ── Search overlay ── */
+    .search-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0,0,0,0.92);
+      display: flex; flex-direction: column; align-items: center;
+      padding-top: 120px;
+      opacity: 0; pointer-events: none;
+      transition: opacity var(--duration-default);
+    }
+    .search-overlay.open { opacity: 1; pointer-events: auto; }
+    .overlay-close {
+      position: absolute; top: 24px; right: 32px;
+      background: none; border: none; color: white; cursor: pointer;
+      font-size: 36px; line-height: 1; transition: transform 0.2s;
+    }
+    .overlay-close:hover { transform: scale(1.1); }
+    .overlay-search-wrap { position: relative; width: 100%; max-width: 800px; padding: 0 24px; margin-bottom: 40px; }
+    .overlay-input {
+      width: 100%; height: 72px;
+      background: transparent; border: none;
+      border-bottom: 2px solid rgba(255,255,255,0.2);
+      color: white; font-size: 32px; font-weight: 300;
+      padding: 0 16px 0 64px;
+      outline: none;
+      caret-color: #E50914; transition: border-color 0.3s;
+    }
+    .overlay-input:focus { border-color: #fff; }
+    .overlay-input::placeholder { color: #808080; }
+    .overlay-search-icon { position: absolute; left: 36px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; color: #808080; }
+
+    /* ── Mobile Navigation Overrides ── */
+    @media (max-width: 800px) {
+      /* Native-app-like Navbar */
+      .navbar { height: 60px; padding: 0 16px; justify-content: space-between; background: linear-gradient(to bottom, rgba(0,0,0,0.95), rgba(0,0,0,0.7)); }
+      .navbar-logo-text { font-size: 20px; text-shadow: 0 2px 10px rgba(229,9,20,0.4); }
+      .navbar-links { display: none !important; }
+      .navbar-links-mobile { display: flex !important; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: white; cursor: pointer; order: -1; }
+      .navbar-links-mobile svg { width: 14px; height: 14px; transition: transform 0.2s; }
+      .avatar-wrap span { display: none; }
+      .navbar-right { gap: 12px; }
+      .navbar-icon-btn svg { width: 22px; height: 22px; }
+      
+      /* Focused Mobile Hero */
+      .hero-section { height: 75vh; min-height: 500px; margin-top: -60px; }
+      .hero-gradient-bottom { background: linear-gradient(to top, #141414 0%, rgba(20,20,20,0.8) 20%, transparent 60%); }
+      .hero-content { bottom: 5%; width: 100%; left: 0; padding: 0 20px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+      .hero-badge { margin-bottom: 12px; }
+      .hero-title { font-size: 32px; margin-bottom: 12px; line-height: 1.1; }
+      .hero-meta { justify-content: center; margin-bottom: 16px; font-size: 12px; }
+      .hero-synopsis { display: block; font-size: 14px; -webkit-line-clamp: 3; line-clamp: 3; max-width: 100%; color: #e5e5e5; margin-bottom: 24px; }
+      .hero-actions { width: 100%; flex-direction: column; gap: 12px; justify-content: center; }
+      .hero-actions .btn { width: 100%; height: 44px; font-size: 16px; border-radius: 4px; display: flex; justify-content: center; }
+      
+      /* Full-bleed Scroll Rows */
+      .row-title { font-size: 18px; margin-bottom: 8px; padding-left: 16px; }
+      .row-header { padding: 0; margin-top: 16px; }
+      .row-wrap { margin: 0; padding: 0; }
+      .row-strip { padding: 8px 16px 24px; gap: 12px; scroll-padding-left: 16px; }
+      .row-arrow { display: none; }
+      
+      /* Card Sizing: Peek effect */
+      .nf-card { width: calc(45vw - 16px); min-width: 130px; max-width: 200px; border-radius: 4px; overflow: hidden; }
+      .nf-card-thumb { border-radius: 4px; }
+      .nf-card-info { display: none !important; }
+      .nf-card:hover { transform: none !important; z-index: 1 !important; box-shadow: none !important; }
+    }
+
+    @media (max-width: 400px) {
+      .hero-title { font-size: 28px; }
+      .nf-card { width: calc(55vw - 16px); }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Search Overlay -->
+  <div class="search-overlay" id="searchOverlay">
+    <button class="overlay-close" id="closeSearch">✕</button>
+    <div class="overlay-search-wrap">
+      <svg class="overlay-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="overlay-input" type="text" placeholder="Titles, people, genres" id="overlayInput" />
+    </div>
+    <div style="margin-top:40px;width:100%;max-width:600px;padding:0 24px;">
+      <p style="font-size:var(--text-xs);letter-spacing:.15em;color:var(--grey-400);font-weight:700;margin-bottom:16px">TOP SEARCHES</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0" class="overlay-search-row"><img src="https://picsum.photos/seed/s1/90/50" style="width:90px;height:50px;object-fit:cover;border-radius:3px"/><span style="font-weight:600">Dark Souls III</span></div>
+        <div style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0" class="overlay-search-row"><img src="https://picsum.photos/seed/s2/90/50" style="width:90px;height:50px;object-fit:cover;border-radius:3px"/><span style="font-weight:600">iPhone 16 Review</span></div>
+        <div style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0" class="overlay-search-row"><img src="https://picsum.photos/seed/s3/90/50" style="width:90px;height:50px;object-fit:cover;border-radius:3px"/><span style="font-weight:600">Lofi Hip-Hop Mix</span></div>
+        <div style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:8px 0" class="overlay-search-row"><img src="https://picsum.photos/seed/s4/90/50" style="width:90px;height:50px;object-fit:cover;border-radius:3px"/><span style="font-weight:600">Elden Ring DLC</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Navbar ═══ -->
+  <nav class="navbar" id="navbar">
+    <a href="index.html" class="navbar-logo">
+      <span class="navbar-logo-text">CLIP-VERSE</span>
+    </a>
+    <ul class="navbar-links" id="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="browse.html">TV Shows</a></li>
+      <li><a href="browse.html">Movies</a></li>
+      <li><a href="browse.html">New &amp; Popular</a></li>
+      <li><a href="channel.html">My List</a></li>
+    </ul>
+    <div class="navbar-links-mobile" id="mobile-menu-btn">
+      Browse
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="navbar-right">
+      <!-- Search icon triggers overlay -->
+      <button class="navbar-icon-btn" id="search-toggle" aria-label="Search">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="navbar-icon-btn" aria-label="Notifications">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-badge"></span>
+      </button>
+      <a href="channel.html" class="avatar-wrap">
+        <div class="avatar">K</div>
+        <span class="avatar-caret">▾</span>
+      </a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+
+    <!-- ═══ Hero Banner ═══ -->
+    <section class="hero-section" id="hero">
+      <img class="hero-bg" src="https://picsum.photos/seed/herobg/1920/1080" alt="Featured content" />
+      <div class="hero-gradient-left"></div>
+      <div class="hero-gradient-bottom"></div>
+      <div class="hero-content fade-up">
+        <div class="hero-badge">
+          <span class="hero-badge-n">N</span>
+          <span class="hero-badge-text">Clip-Verse Original</span>
+        </div>
+        <h1 class="hero-title">Dark Souls: The Cinematic Saga</h1>
+        <div class="hero-meta">
+          <span class="hero-match">98% Match</span>
+          <span class="hero-year">2026</span>
+          <span class="hero-rating">U/A 16+</span>
+          <span class="hero-duration">S1 · 8 Episodes</span>
+        </div>
+        <p class="hero-synopsis">After 200+ attempts, one warrior finally challenged the Nameless King in a legendary no-death run. An epic tale of perseverance, rage, and ultimate triumph that shook the gaming world.</p>
+        <div class="hero-actions">
+          <a href="watch.html" class="btn btn-hero-play">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Play
+          </a>
+          <button class="btn btn-hero-info" onclick="document.getElementById('searchOverlay').classList.add('open')">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            More Info
+          </button>
+        </div>
+      </div>
+      <!-- Volume mute toggle -->
+      <div class="hero-maturity">
+        <button class="hero-volume-btn" id="heroVolBtn" title="Toggle sound">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+        </button>
+        <span class="hero-maturity-badge">U/A 16+</span>
+      </div>
+    </section>
+
+    <!-- ═══ Content Rows ═══ -->
+    <div class="rows-container">
+
+      <!-- Continue Watching -->
+      <section class="content-row fade-up">
+        <div class="row-header">
+          <span class="row-title">Continue Watching for Karthik</span>
+          <span class="row-explore-more">Explore All <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="row-wrap">
+          <button class="row-arrow row-arrow-left" onclick="scrollRow(this,-1)" aria-label="Scroll left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="row-strip" data-row="0">
+            <a href="watch.html" class="nf-card">
+              <div style="position:relative">
+                <img class="nf-card-thumb" src="https://picsum.photos/seed/cw1/400/225" alt="Dark Souls" loading="lazy"/>
+                <div class="card-progress-wrap"><div class="card-progress-fill" style="width:38%"></div></div>
+                <span class="card-duration">15:04 left</span>
+              </div>
+              <div class="nf-card-info">
+                <div class="nf-card-actions">
+                  <button class="btn-circle btn-circle-outline" onclick="event.preventDefault()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+                  <button class="btn-circle btn-circle-add" onclick="event.preventDefault()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                  <button class="btn-circle btn-circle-like" onclick="event.preventDefault()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg></button>
+                  <button class="btn-circle btn-circle-expand" onclick="event.preventDefault()"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>
+                </div>
+                <p class="nf-card-title">EPIC BOSS FIGHT — Dark Souls 3</p>
+                <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="nf-card-match">98% Match</span><span class="nf-card-age">16+</span><span class="nf-card-hd">HD</span></div>
+                <div class="nf-card-tags"><span>Gaming</span><span>Action</span><span>Boss Fight</span></div>
+              </div>
+            </a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/cw2/400/225" alt="" loading="lazy"/><div class="card-progress-wrap"><div class="card-progress-fill" style="width:72%"></div></div></div><div class="nf-card-info"><p class="nf-card-title">iPhone 16 Pro MAX Review</p><div class="nf-card-tags"><span>Tech</span><span>Review</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/cw3/400/225" alt="" loading="lazy"/><div class="card-progress-wrap"><div class="card-progress-fill" style="width:15%"></div></div></div><div class="nf-card-info"><p class="nf-card-title">Perfect Ramen from Scratch</p><div class="nf-card-tags"><span>Cooking</span><span>Japanese</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/cw4/400/225" alt="" loading="lazy"/><div class="card-progress-wrap"><div class="card-progress-fill" style="width:55%"></div></div></div><div class="nf-card-info"><p class="nf-card-title">Tokyo at Night 🌙</p><div class="nf-card-tags"><span>Travel</span><span>Vlog</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/cw5/400/225" alt="" loading="lazy"/><div class="card-progress-wrap"><div class="card-progress-fill" style="width:89%"></div></div></div><div class="nf-card-info"><p class="nf-card-title">Lo-fi Chill Beats 3hrs 🎵</p><div class="nf-card-tags"><span>Music</span><span>Chill</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/cw6/400/225" alt="" loading="lazy"/><div class="card-progress-wrap"><div class="card-progress-fill" style="width:30%"></div></div></div><div class="nf-card-info"><p class="nf-card-title">Why 90% of Investors Lose</p><div class="nf-card-tags"><span>Finance</span></div></div></a>
+          </div>
+          <button class="row-arrow row-arrow-right" onclick="scrollRow(this,1)" aria-label="Scroll right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </section>
+
+      <!-- Trending Now -->
+      <section class="content-row fade-up-2">
+        <div class="row-header">
+          <span class="row-title">Trending Now</span>
+          <span class="row-explore-more">Explore All <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="row-wrap">
+          <button class="row-arrow row-arrow-left" onclick="scrollRow(this,-1)" aria-label="Scroll left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="row-strip">
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t1/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">The Rise of AI — 2026</p><div class="nf-card-tags"><span>Sci-Fi</span><span>Drama</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t2/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Midnight Thunder</p><div class="nf-card-tags"><span>Thriller</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t3/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Beyond the Stars</p><div class="nf-card-tags"><span>Adventure</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t4/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Code Chronicles</p><div class="nf-card-tags"><span>Tech</span><span>Documentary</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t5/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Ocean's Symphony</p><div class="nf-card-tags"><span>Nature</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/t6/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Street Legends</p><div class="nf-card-tags"><span>Sports</span></div></div></a>
+          </div>
+          <button class="row-arrow row-arrow-right" onclick="scrollRow(this,1)" aria-label="Scroll right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </section>
+
+      <!-- Clip-Verse Originals -->
+      <section class="content-row fade-up-3">
+        <div class="row-header">
+          <span class="row-title" style="color:white">Clip-Verse Originals</span>
+          <span class="row-explore-more">Explore All <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="row-wrap">
+          <button class="row-arrow row-arrow-left" onclick="scrollRow(this,-1)" aria-label="Scroll left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="row-strip">
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o1/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">The Last Algorithm</p><div class="nf-card-tags"><span>Original</span><span>Thriller</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o2/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">Neon Dynasty</p><div class="nf-card-tags"><span>Original</span><span>Anime</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o3/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">Crimson Empire</p><div class="nf-card-tags"><span>Original</span><span>Drama</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o4/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">Quantum Break</p><div class="nf-card-tags"><span>Original</span><span>Sci-Fi</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o5/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">Shadow Protocol</p><div class="nf-card-tags"><span>Original</span><span>Action</span></div></div></a>
+            <a href="watch.html" class="nf-card"><div style="position:relative"><img class="nf-card-thumb" src="https://picsum.photos/seed/o6/400/225" alt="" loading="lazy"/><span class="card-original-badge">N</span></div><div class="nf-card-info"><p class="nf-card-title">Hollow World</p><div class="nf-card-tags"><span>Original</span><span>Horror</span></div></div></a>
+          </div>
+          <button class="row-arrow row-arrow-right" onclick="scrollRow(this,1)" aria-label="Scroll right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </section>
+
+      <!-- Top Picks -->
+      <section class="content-row">
+        <div class="row-header">
+          <span class="row-title">Top Picks for You</span>
+          <span class="row-explore-more">Explore All <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="row-wrap">
+          <button class="row-arrow row-arrow-left" onclick="scrollRow(this,-1)" aria-label="Scroll left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="row-strip">
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p1/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">PC Build for $500</p><div class="nf-card-tags"><span>Tech</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p2/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Mountain Escape</p><div class="nf-card-tags"><span>Travel</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p3/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Jazz in the Rain</p><div class="nf-card-tags"><span>Music</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p4/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Planet Earth III</p><div class="nf-card-tags"><span>Nature</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p5/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Samurai Legends</p><div class="nf-card-tags"><span>Anime</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/p6/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">CSS in 2026</p><div class="nf-card-tags"><span>Dev</span><span>Tutorial</span></div></div></a>
+          </div>
+          <button class="row-arrow row-arrow-right" onclick="scrollRow(this,1)" aria-label="Scroll right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </section>
+
+      <!-- Gaming -->
+      <section class="content-row">
+        <div class="row-header">
+          <span class="row-title">Gaming</span>
+          <span class="row-explore-more">Explore All <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="row-wrap">
+          <button class="row-arrow row-arrow-left" onclick="scrollRow(this,-1)" aria-label="Scroll left"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <div class="row-strip">
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g1/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Elden Ring: DLC Deep Dive</p><div class="nf-card-tags"><span>RPG</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g2/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Valorant Season 10</p><div class="nf-card-tags"><span>FPS</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g3/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Minecraft 2.0 Trailer</p><div class="nf-card-tags"><span>Sandbox</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g4/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">GTA VI Leaked Gameplay</p><div class="nf-card-tags"><span>Action</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g5/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Speed-run World Record</p><div class="nf-card-tags"><span>Speedrun</span></div></div></a>
+            <a href="watch.html" class="nf-card"><img class="nf-card-thumb" src="https://picsum.photos/seed/g6/400/225" alt="" loading="lazy"/><div class="nf-card-info"><p class="nf-card-title">Zelda: Echoes of Wisdom</p><div class="nf-card-tags"><span>Adventure</span></div></div></a>
+          </div>
+          <button class="row-arrow row-arrow-right" onclick="scrollRow(this,1)" aria-label="Scroll right"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+</div>
+<script src="js/main.js"></script>
+<script>
+  // Search overlay
+  document.getElementById('search-toggle').addEventListener('click', () => {
+    document.getElementById('searchOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('overlayInput').focus(), 200);
+  });
+  document.getElementById('closeSearch').addEventListener('click', () => {
+    document.getElementById('searchOverlay').classList.remove('open');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('searchOverlay').classList.remove('open');
+  });
+
+  // Row scroll arrows
+  function scrollRow(btn, dir) {
+    const strip = btn.closest('.row-wrap').querySelector('.row-strip');
+    const w = strip.clientWidth;
+    strip.scrollBy({ left: dir * w * 0.8, behavior: 'smooth' });
+  }
+
+  // Hero volume button toggle
+  document.getElementById('heroVolBtn').addEventListener('click', function() {
+    this.style.borderColor = 'white'; // just visual feedback
+    this.innerHTML = this.innerHTML.includes('17 9')
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M23 9l-6 6M17 9l6 6"/></svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
+  });
+</script>
+</body>
+</html>
